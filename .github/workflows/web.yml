@@ -1,0 +1,43 @@
+name: Storefront
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'Dockerfile.frontend', '.dockerignore', 'nginx.conf', '.github/workflows/web.yml']
+  pull_request:
+    branches: [main]
+    paths: ['web/**', 'Dockerfile.frontend', '.dockerignore', 'nginx.conf', '.github/workflows/web.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    env:
+      REACT_APP_API_URL: https://example.invalid/api
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - name: Check the production build and routing
+        run: |
+          npm run build
+          test -s build/index.html
+          test -s build/_redirects
+          grep -Fl "$REACT_APP_API_URL" build/assets/*.js
+      - name: Build the storefront container
+        working-directory: .
+        run: docker build -t gocart-web:test -f Dockerfile.frontend .
