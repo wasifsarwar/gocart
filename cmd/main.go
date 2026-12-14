@@ -22,7 +22,6 @@ import (
 	userRepository "gocart/internal/user-service/repository"
 	userServer "gocart/internal/user-service/server"
 	db "gocart/pkg/db"
-	"gocart/pkg/seeder"
 
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
@@ -93,14 +92,6 @@ func main() {
 		mainRouter.PathPrefix("/products").Handler(productSrv.GetRouter())
 		mainRouter.PathPrefix("/users").Handler(userSrv.GetRouter())
 		mainRouter.PathPrefix("/orders").Handler(orderSrv.GetRouter())
-
-		// Seed database with sample data
-		seederInstance := seeder.NewSeeder(productRepo, userRepo)
-		if err := seederInstance.SeedAll(); err != nil {
-			log.Printf("⚠️  Warning: Failed to seed database: %v", err)
-		} else {
-			seederInstance.PrintSeedingSummary()
-		}
 
 		// Add a status endpoint showing full functionality
 		mainRouter.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
