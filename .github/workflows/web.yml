@@ -40,4 +40,6 @@ jobs:
           grep -Fl "$REACT_APP_API_URL" build/assets/*.js
       - name: Build the storefront container
         working-directory: .
-        run: docker build -t gocart-web:test -f Dockerfile.frontend .
+        run: |
+          docker build --build-arg REACT_APP_API_URL -t gocart-web:test -f Dockerfile.frontend .
+          docker run --rm --entrypoint grep gocart-web:test -rFl "$REACT_APP_API_URL" /usr/share/nginx/html/assets
