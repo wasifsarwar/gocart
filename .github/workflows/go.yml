@@ -56,6 +56,43 @@ jobs:
       - name: Check for reachable Go vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
+      - name: Verify API startup preserves users and products
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: admin
+          PGPASSWORD: admin
+          PGDATABASE: gocart_startup_test
+        run: |
+          set -euo pipefail
+          createdb "$PGDATABASE"
+          docker build -t gocart-api:test .
+          docker create --name api-test --network host \
+            -e DB_HOST="$PGHOST" -e DB_NAME="$PGDATABASE" \
+            -e DB_USER="$PGUSER" -e DB_PASSWORD="$PGPASSWORD" \
+            -e PORT=18080 gocart-api:test
+          trap 'docker logs api-test; docker rm -f api-test' EXIT
+
+          start_api() {
+            docker start api-test
+            curl -fsS --retry 12 --retry-delay 1 --retry-connrefused \
+              http://127.0.0.1:18080/status | jq -e '.status == "ready"'
+          }
+
+          start_api
+          test "$(psql -Atc 'SELECT (SELECT count(*) FROM products) + (SELECT count(*) FROM users)')" = 0
+          docker stop api-test
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO products (product_id, name, price) VALUES ('existing-product', 'Keep this item', 42);
+          INSERT INTO users (user_id, email) VALUES ('existing-user', 'keep@example.invalid');
+          SQL
+          snapshot() {
+            psql -At -v ON_ERROR_STOP=1 -c 'SELECT * FROM products ORDER BY product_id' -c 'SELECT * FROM users ORDER BY user_id'
+          }
+          snapshot > "$RUNNER_TEMP/before.txt"
+          start_api
+          snapshot > "$RUNNER_TEMP/after.txt"
+          diff -u "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
+
       - name: Run Product Service tests with coverage
         working-directory: internal/product-service
         run: go test -v ./... -coverprofile=coverage.out -timeout=10m
