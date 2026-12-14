@@ -1,5 +1,5 @@
 # Frontend Dockerfile for React App
-FROM node:18-alpine as build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 
@@ -7,12 +7,13 @@ WORKDIR /app
 COPY web/package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production
+RUN npm ci --include=dev
 
 # Copy source code
 COPY web/ .
 
-# Build the app
+# The public API base URL is compiled into the browser bundle.
+ARG REACT_APP_API_URL
 RUN npm run build
 
 # Production stage with nginx
@@ -27,4 +28,4 @@ COPY --from=build /app/build /usr/share/nginx/html
 # Expose port 3000
 EXPOSE 3000
 
-CMD ["nginx", "-g", "daemon off;"] 
+CMD ["nginx", "-g", "daemon off;"]

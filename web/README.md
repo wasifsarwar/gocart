@@ -1,46 +1,25 @@
-# Getting Started with Create React App
+# GoCart storefront
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Run these commands from `web/` with Node 24.
 
-## Available Scripts
+```sh
+npm ci
+npm start
+```
 
-In the project directory, you can run:
+Open [localhost on port 3000](http://localhost:3000). By default the browser connects to `http://localhost:8080`. Set `REACT_APP_API_URL` in `.env.local` or the build environment to use another API. Use a base URL without a trailing slash. Vite embeds this public value in the JavaScript bundle, so keep credentials out of it and rebuild when the URL changes.
 
-### `npm start`
+## Verification
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- `npm test` runs the storefront tests once with Vitest.
+- `npm audit` checks the locked dependencies.
+- `npm run build` checks TypeScript and writes the production site to `build/`. Netlify serves this directory and uses the SPA fallback in `public/_redirects`.
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Docker
 
-### `npm test`
+Run from the repository root. Docker excludes local environment files. Pass the browser-accessible API URL when building the image.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+```sh
+docker build -f Dockerfile.frontend --build-arg REACT_APP_API_URL=https://api.example.com -t gocart-web .
+docker run --rm -p 3000:3000 gocart-web
+```
